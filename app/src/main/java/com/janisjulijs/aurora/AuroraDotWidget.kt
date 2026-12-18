@@ -10,15 +10,19 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.os.Bundle
 import android.widget.RemoteViews
+import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** A 1x1 tile: tonight's chance in Outfit Light, on a background that turns from white to aurora as it rises. */
 class AuroraDotWidget : AppWidgetProvider() {
@@ -36,10 +40,10 @@ class AuroraDotWidget : AppWidgetProvider() {
 
     companion object {
         private val WHITE = intArrayOf(255, 255, 255)
-        private val PALE = intArrayOf(246, 250, 252)
-        private val TOP = intArrayOf(20, 14, 60)      // night sky
-        private val MID = intArrayOf(120, 70, 220)    // violet
-        private val BOT = intArrayOf(40, 240, 160)    // aurora green
+        private val GREEN = intArrayOf(46, 242, 166)
+        private val CYAN = intArrayOf(52, 198, 224)
+        private val VIOLET = intArrayOf(138, 108, 255)
+        private val INK = 0xFF0B1A24.toInt()
 
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
@@ -48,10 +52,6 @@ class AuroraDotWidget : AppWidgetProvider() {
 
         private fun lerp(a: IntArray, b: IntArray, t: Double) = IntArray(3) { (a[it] + (b[it] - a[it]) * t).roundToInt() }
         private fun color(c: IntArray) = (0xFF shl 24) or (c[0] shl 16) or (c[1] shl 8) or c[2]
-        private fun luminance(c: IntArray): Double {
-            fun f(v: Int): Double { val x = v / 255.0; return if (x <= 0.03928) x / 12.92 else ((x + 0.055) / 1.055).pow(2.4) }
-            return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
-        }
 
         /** The tile for a chance of [pct] (null: no forecast yet), [side] dp square. */
         fun draw(context: Context, pct: Int?, side: Float): Bitmap {
@@ -60,44 +60,47 @@ class AuroraDotWidget : AppWidgetProvider() {
             val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
             val c = Canvas(bmp)
             val p = pct ?: 0
-            val t = min(1.0, p / 80.0)
-            val top = lerp(WHITE, TOP, t.pow(1.5))
-            val mid = lerp(WHITE, MID, t.pow(1.15))
-            val bot = lerp(PALE, BOT, t.pow(0.75))
-            val centre = lerp(lerp(top, mid, 0.5), lerp(mid, bot, 0.5), 0.5)
-            val ink = if (luminance(centre) > 0.32) 0xFF0E1A2B.toInt() else 0xFFFFFFFF.toInt()
+            // How far the tile has turned from white to aurora: full at 75%.
+            val k = min(1.0, (p / 75.0).pow(0.85))
+            val green = lerp(WHITE, GREEN, k)
+            val cyan = lerp(WHITE, CYAN, k * 0.92)
+            val violet = lerp(WHITE, VIOLET, k * 0.85)
 
-            val r = px * 0.26f
-            val rect = RectF(0f, 0f, px.toFloat(), px.toFloat())
+            val s = px.toFloat()
+            val r = s * 0.23f
+            // One soft fade from the bottom-left (green) to the top-right (violet), at 35° like the design.
+            val dx = sin(Math.toRadians(35.0)).toFloat()
+            val dy = -cos(Math.toRadians(35.0)).toFloat()
+            val half = s * (abs(dx) + abs(dy)) / 2
             val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(px * 0.42f, 0f, px * 0.58f, px.toFloat(),
-                    intArrayOf(color(top), color(mid), color(bot)), floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.CLAMP)
+                shader = LinearGradient(s / 2 - dx * half, s / 2 - dy * half, s / 2 + dx * half, s / 2 + dy * half,
+                    intArrayOf(color(green), color(cyan), color(violet)), floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP)
             }
-            c.drawRoundRect(rect, r, r, bg)
-            if (p < 8) {   // a hairline so the white tile shows on a white wallpaper
-                val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = density; color = 0x26000000 }
-                c.drawRoundRect(RectF(density / 2, density / 2, px - density / 2, px - density / 2), r, r, edge)
+            c.drawRoundRect(RectF(0f, 0f, s, s), r, r, bg)
+            if (k < 0.12) {   // a hairline that fades out as colour comes in, so a white tile shows on a white wallpaper
+                val alpha = ((0.12 - k) * 0.9 * 255).roundToInt().coerceIn(0, 255)
+                val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = density; color = (alpha shl 24) or (INK and 0xFFFFFF) }
+                c.drawRoundRect(RectF(density / 2, density / 2, s - density / 2, s - density / 2), r, r, edge)
             }
 
             val font = try { context.resources.getFont(R.font.outfit_light) } catch (e: Exception) { Typeface.create("sans-serif-light", Typeface.NORMAL) }
             val num = pct?.toString() ?: "–"
-            val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font; color = ink; textSize = px * 0.44f; letterSpacing = -0.02f }
-            val small = Paint(big).apply { textSize = big.textSize * 0.5f; letterSpacing = 0f }
+            val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font; color = INK; textSize = s * 0.446f; letterSpacing = -0.04f }
+            val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font; color = INK; alpha = 140; textSize = big.textSize * 0.4f }
             val showPct = pct != null
-            fun width() = big.measureText(num) + if (showPct) small.measureText("%") + px * 0.015f else 0f
-            while (width() > px * 0.78f && big.textSize > px * 0.2f) {
-                big.textSize -= px * 0.01f
-                small.textSize = big.textSize * 0.5f
+            fun gap() = big.textSize * 0.06f
+            fun width() = big.measureText(num) + if (showPct) gap() + small.measureText("%") else 0f
+            while (width() > s * 0.8f && big.textSize > s * 0.2f) {
+                big.textSize -= s * 0.01f
+                small.textSize = big.textSize * 0.4f
             }
-            val fm = big.fontMetrics
-            val baseline = px / 2f - (fm.ascent + fm.descent) / 2f
-            var x = (px - width()) / 2f
+            // Centre the digits by their drawn height, and set the % on the same baseline.
+            val bounds = Rect()
+            big.getTextBounds("0123456789", 0, 10, bounds)
+            val baseline = s / 2f + bounds.height() / 2f
+            val x = (s - width()) / 2f
             c.drawText(num, x, baseline, big)
-            if (showPct) {
-                x += big.measureText(num) + px * 0.015f
-                // the % sits high, its top level with the digits' top
-                c.drawText("%", x, baseline + fm.ascent * 0.42f, small)
-            }
+            if (showPct) c.drawText("%", x + big.measureText(num) + gap(), baseline, small)
             return bmp
         }
 

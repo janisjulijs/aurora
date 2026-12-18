@@ -22,7 +22,7 @@ Each push to `main` builds a new APK and Release with GitHub Actions. A new buil
 
 ## Aurora % (1x1 widget)
 
-A one-cell tile with just tonight's chance, set in Outfit Light. At 0% the tile is white. As the chance rises it fills with aurora colours: green from the bottom, violet in the middle and night sky at the top, fully coloured at 80% and above. The number switches from dark to white once the tile is dark enough to read it.
+A one-cell tile with just tonight's chance, set in Outfit Light. At 0% the tile is white. As the chance rises it fades into a soft aurora gradient, green at the bottom left through cyan to violet at the top right, and is fully coloured at 75% and above. The number stays thin and dark, with a small lighter % on the same baseline.
 
 Outfit is by The Outfit Project Authors, under the SIL Open Font License (`licenses/Outfit-OFL.txt`).
 
