@@ -17,8 +17,9 @@ class RefreshWorker(context: Context, params: WorkerParameters) : Worker(context
 
     override fun doWork(): Result {
         return try {
-            AuroraRepo.refresh(applicationContext)
+            val f = AuroraRepo.refresh(applicationContext)
             AuroraWidget.updateAll(applicationContext)
+            Alerts.check(applicationContext, f)
             Result.success()
         } catch (e: Exception) {
             // Keep showing the last good forecast; the hour still moves on.

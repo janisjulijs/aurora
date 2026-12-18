@@ -29,10 +29,6 @@ class AuroraWidget : AppWidgetProvider() {
         RefreshWorker.refreshNow(context)
     }
 
-    override fun onDisabled(context: Context) {
-        RefreshWorker.cancel(context)
-    }
-
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_REFRESH) RefreshWorker.refreshNow(context)

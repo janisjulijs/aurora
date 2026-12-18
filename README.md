@@ -20,6 +20,12 @@ Each push to `main` builds a new APK and Release with GitHub Actions. A new buil
 | Tall | Chance, verdict, highest Kp, clouds, the best hour |
 | Large | All of the above, plus the hours of darkness and Kp for each 3-hour block tonight |
 
+## Alerts
+
+Once a night, the app notifies you when tonight's chance first reaches your threshold (30% by default). You can change the threshold or turn alerts off (0) in the app, and **Send a test alert** checks that notifications get through. Alerts come from the hourly background check, so they can arrive up to about an hour after the forecast changes.
+
+On Samsung and other phones with strict battery saving, set **Settings → Apps → Aurora Tonight → Battery → Unrestricted**. Otherwise the hourly check can be delayed or skipped.
+
 ## How the chance is worked out
 
 - **Kp forecast:** [NOAA SWPC planetary K-index forecast](https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json), in 3-hour blocks.

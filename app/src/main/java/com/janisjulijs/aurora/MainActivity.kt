@@ -31,6 +31,7 @@ class MainActivity : Activity() {
     private lateinit var placeField: EditText
     private lateinit var latField: EditText
     private lateinit var lonField: EditText
+    private lateinit var thresholdField: EditText
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -75,6 +76,18 @@ class MainActivity : Activity() {
         buttons.addView(Button(this).apply { text = "Save and refresh"; setOnClickListener { save() } })
         col.addView(buttons)
 
+        col.addView(label("Alert", 18f, bold = true).apply { setPadding(0, dp(16), 0, dp(4)) })
+        col.addView(label("Notify me once a night when the chance reaches this % (0 turns alerts off).", 14f, color = pal.soft))
+        thresholdField = field("Alert at %, e.g. 30", true).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(Alerts.threshold(this@MainActivity).toString())
+        }
+        col.addView(thresholdField, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        val alertButtons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.START }
+        alertButtons.addView(Button(this).apply { text = "Save alert"; setOnClickListener { saveThreshold() } })
+        alertButtons.addView(Button(this).apply { text = "Send a test alert"; setOnClickListener { testAlert() } })
+        col.addView(alertButtons)
+
         col.addView(label("How it works", 18f, bold = true).apply { setPadding(0, dp(16), 0, dp(4)) })
         col.addView(label(
             "Kp forecast from NOAA's Space Weather Prediction Center and cloud cover from Open-Meteo, refreshed about once an hour. " +
@@ -93,7 +106,33 @@ class MainActivity : Activity() {
         setContentView(scroll)
         fillFields()
         show()
+        RefreshWorker.schedule(this)   // alerts need the hourly check even with no widget placed
         if (AuroraRepo.saved(this) == null) refresh()
+        if (Alerts.threshold(this) > 0 && !Alerts.canNotify(this)) askNotifications()
+    }
+
+    private fun askNotifications() {
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
+    }
+
+    private fun saveThreshold() {
+        val v = thresholdField.text.toString().toIntOrNull()
+        if (v == null || v !in 0..100) {
+            status.text = "The alert must be a number from 0 to 100."
+            return
+        }
+        Alerts.setThreshold(this, v)
+        status.text = if (v == 0) "Alerts are off." else "You'll get an alert when tonight's chance reaches $v%."
+        if (v > 0 && !Alerts.canNotify(this)) askNotifications() else Alerts.check(this, AuroraRepo.saved(this))
+    }
+
+    private fun testAlert() {
+        if (!Alerts.canNotify(this)) {
+            askNotifications()
+            status.text = "Allow notifications first, then try again."
+            return
+        }
+        Alerts.test(this)
     }
 
     private fun fillFields() {
@@ -133,6 +172,7 @@ class MainActivity : Activity() {
         thread {
             try { AuroraRepo.refresh(applicationContext) } catch (e: Exception) { /* shown below */ }
             AuroraWidget.updateAll(applicationContext)
+            Alerts.check(applicationContext, AuroraRepo.saved(applicationContext))
             runOnUiThread { show() }
         }
     }
@@ -192,7 +232,11 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) useLocation()
-        else status.text = "No location permission. Type the coordinates instead."
+        val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+        when (requestCode) {
+            1 -> if (granted) useLocation() else status.text = "No location permission. Type the coordinates instead."
+            2 -> if (granted) Alerts.check(this, AuroraRepo.saved(this))
+                 else status.text = "Notifications are off, so alerts can't reach you. Turn them on in Settings → Apps → Aurora Tonight."
+        }
     }
 }
