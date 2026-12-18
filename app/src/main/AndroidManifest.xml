@@ -32,5 +32,17 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/aurora_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".AuroraDotWidget"
+            android:exported="true"
+            android:label="@string/dot_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/aurora_dot_info" />
+        </receiver>
     </application>
 </manifest>

@@ -20,6 +20,12 @@ Each push to `main` builds a new APK and Release with GitHub Actions. A new buil
 | Tall | Chance, verdict, highest Kp, clouds, the best hour |
 | Large | All of the above, plus the hours of darkness and Kp for each 3-hour block tonight |
 
+## Aurora % (1x1 widget)
+
+A one-cell tile with just tonight's chance, set in Outfit Light. At 0% the tile is white. As the chance rises it fills with aurora colours: green from the bottom, violet in the middle and night sky at the top, fully coloured at 80% and above. The number switches from dark to white once the tile is dark enough to read it.
+
+Outfit is by The Outfit Project Authors, under the SIL Open Font License (`licenses/Outfit-OFL.txt`).
+
 ## Alerts
 
 Once a night, the app notifies you when tonight's chance first reaches your threshold (30% by default). You can change the threshold or turn alerts off (0) in the app, and **Send a test alert** checks that notifications get through. Alerts come from the hourly background check, so they can arrive up to about an hour after the forecast changes.

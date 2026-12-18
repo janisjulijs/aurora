@@ -40,6 +40,7 @@ class AuroraWidget : AppWidgetProvider() {
         fun updateAll(context: Context) {
             val manager = AppWidgetManager.getInstance(context)
             manager.getAppWidgetIds(ComponentName(context, AuroraWidget::class.java)).forEach { render(context, manager, it) }
+            AuroraDotWidget.updateAll(context)
         }
 
         fun isDark(context: Context) =

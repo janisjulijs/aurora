@@ -4,4 +4,6 @@
     <string name="widget_name">Aurora tonight</string>
     <string name="widget_desc">Chance of seeing the northern lights tonight</string>
     <string name="refresh">Refresh</string>
+    <string name="dot_name" formatted="false">Aurora %</string>
+    <string name="dot_desc">Tonight\'s chance as one number, on a tile that turns aurora-coloured</string>
 </resources>
