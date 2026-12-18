@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aurora Tonight</string>
+    <string name="widget_name">Aurora tonight</string>
+    <string name="widget_desc">Chance of seeing the northern lights tonight</string>
+    <string name="refresh">Refresh</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sky">#A5DDFE</color>
+    <color name="band">#024E6E</color>
+    <color name="icon_bg">#012A3E</color>
+    <color name="icon_wave">#85D2FE</color>
+    <color name="icon_glow">#5CE0A0</color>
+</resources>
