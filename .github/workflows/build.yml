@@ -21,8 +21,15 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Maven Central sometimes rate-limits runners (HTTP 429): wait and try again.
       - name: Build
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        run: |
+          for i in 1 2 3; do
+            ./gradlew assembleRelease --no-daemon && exit 0
+            echo "Build failed (try $i), waiting before the next try"
+            sleep $((i * 60))
+          done
+          exit 1
 
       - name: Name the APK
         run: cp app/build/outputs/apk/release/app-release.apk AuroraTonight.apk
