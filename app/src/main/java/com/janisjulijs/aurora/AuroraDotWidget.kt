@@ -77,30 +77,31 @@ class AuroraDotWidget : AppWidgetProvider() {
                     intArrayOf(color(green), color(cyan), color(violet)), floatArrayOf(0f, 0.52f, 1f), Shader.TileMode.CLAMP)
             }
             c.drawRoundRect(RectF(0f, 0f, s, s), r, r, bg)
-            if (k < 0.12) {   // a hairline that fades out as colour comes in, so a white tile shows on a white wallpaper
-                val alpha = ((0.12 - k) * 0.9 * 255).roundToInt().coerceIn(0, 255)
-                val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = density; color = (alpha shl 24) or (INK and 0xFFFFFF) }
+            if (p < 9) {   // a faint hairline, so the white tile shows on a white wallpaper
+                val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = density; color = (26 shl 24) or (INK and 0xFFFFFF) }
                 c.drawRoundRect(RectF(density / 2, density / 2, s - density / 2, s - density / 2), r, r, edge)
             }
 
-            val font = try { context.resources.getFont(R.font.outfit_light) } catch (e: Exception) { Typeface.create("sans-serif-light", Typeface.NORMAL) }
+            // Manrope ExtraBold, tightly tracked, centred; a small bold % raised to the top of the digits.
+            fun font(id: Int) = try { context.resources.getFont(id) } catch (e: Exception) { Typeface.create("sans-serif", Typeface.BOLD) }
             val num = pct?.toString() ?: "–"
-            val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font; color = INK; textSize = s * 0.446f; letterSpacing = -0.04f }
-            val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font; color = INK; alpha = 140; textSize = big.textSize * 0.4f }
+            val big = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font(R.font.manrope_extrabold); color = INK; textSize = s * 0.404f; letterSpacing = -0.05f }
+            val small = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = font(R.font.manrope_bold); color = INK; alpha = 179; textSize = big.textSize * 0.405f }
             val showPct = pct != null
-            fun gap() = big.textSize * 0.06f
+            fun gap() = big.textSize * 0.05f
             fun width() = big.measureText(num) + if (showPct) gap() + small.measureText("%") else 0f
             while (width() > s * 0.8f && big.textSize > s * 0.2f) {
                 big.textSize -= s * 0.01f
-                small.textSize = big.textSize * 0.4f
+                small.textSize = big.textSize * 0.405f
             }
-            // Centre the digits by their drawn height, and set the % on the same baseline.
-            val bounds = Rect()
-            big.getTextBounds("0123456789", 0, 10, bounds)
-            val baseline = s / 2f + bounds.height() / 2f
+            val digits = Rect().also { big.getTextBounds("0123456789", 0, 10, it) }
+            val baseline = s / 2f + digits.height() / 2f
             val x = (s - width()) / 2f
             c.drawText(num, x, baseline, big)
-            if (showPct) c.drawText("%", x + big.measureText(num) + gap(), baseline, small)
+            if (showPct) {
+                val sign = Rect().also { small.getTextBounds("%", 0, 1, it) }
+                c.drawText("%", x + big.measureText(num) + gap(), baseline - digits.height() + sign.height(), small)
+            }
             return bmp
         }
 

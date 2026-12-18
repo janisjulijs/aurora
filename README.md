@@ -22,9 +22,9 @@ Each push to `main` builds a new APK and Release with GitHub Actions. A new buil
 
 ## Aurora % (1x1 widget)
 
-A one-cell tile with just tonight's chance, set in Outfit Light. At 0% the tile is white. As the chance rises it fades into a soft aurora gradient, green at the bottom left through cyan to violet at the top right, and is fully coloured at 75% and above. The number stays thin and dark, with a small lighter % on the same baseline.
+A one-cell tile with just tonight's chance: a bold, centred number in Manrope ExtraBold with a small raised %. At 0% the tile is white. As the chance rises it fades into a soft aurora gradient, green at the bottom left through cyan to violet at the top right, and is fully coloured at 75% and above. The number stays dark at every level.
 
-Outfit is by The Outfit Project Authors, under the SIL Open Font License (`licenses/Outfit-OFL.txt`).
+Manrope is by The Manrope Project Authors, under the SIL Open Font License (`licenses/Manrope-OFL.txt`).
 
 ## Alerts
 
